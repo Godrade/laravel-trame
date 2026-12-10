@@ -56,7 +56,7 @@ final class EditorController
                 // One lang file per editor feature (editor_history, editor_content, editor_checks).
                 'strings' => array_merge(...array_map(
                     fn (string $file) => (array) trans("trame::{$file}"),
-                    ['editor', 'editor_history', 'editor_content', 'editor_checks'],
+                    ['editor', 'editor_history', 'editor_content', 'editor_checks', 'editor_canvas', 'editor_panel', 'editor_library', 'editor_shell'],
                 )),
             ],
         ]);

@@ -314,7 +314,7 @@ export default function editor() {
                 }
 
                 this.errors = result.errors ?? {};
-                this.postFrame({ type: 'trame:render', html: result.html, selected: this.selectedId, locked: this.simple ? D.lockedSectionIds(this.doc) : [] });
+                this.postFrame({ type: 'trame:render', html: result.html, selected: this.selectedId, locked: this.simple ? D.lockedSectionIds(this.doc) : [], errors: [...this.errorMap.keys()] });
             } catch (error) {
                 if (seq === previewSeq) {
                     this.fail(error);
@@ -335,6 +335,11 @@ export default function editor() {
                     delete: this.t.delete,
                 },
             };
+        },
+
+        /** Sprite icon reference; unknown names (custom blocks) fall back to the generic block icon. */
+        iconHref(name) {
+            return `#tr-i-${name && document.getElementById(`tr-i-${name}`) ? name : 'block'}`;
         },
 
         postFrame(message) {
@@ -372,6 +377,8 @@ export default function editor() {
                 case 'trame:inline':
                     this.inlineEdit(message.id, message.field, message.value);
                     break;
+                default:
+                    this.emit('frame-message', message);
             }
         },
 

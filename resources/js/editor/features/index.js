@@ -4,15 +4,20 @@
  * A feature exports a function ({ cfg, D, api }) => object. The object's properties,
  * methods and getters are added to the component (names must not clash), and its
  * optional `init()` runs once the editor is ready (definitions and content loaded).
- * Features react to window events: trame:loaded, trame:changed, trame:saved, trame:published.
+ * Features react to window events: trame:loaded, trame:changed, trame:saved, trame:published,
+ * trame:frame-message (detail: a canvas message the core does not handle).
  */
 import autosave from './autosave.js';
 import revisions from './revisions.js';
 import patterns from './patterns.js';
 import links from './links.js';
 import checks from './checks.js';
+import canvas from './canvas.js';
+import panel from './panel.js';
+import library from './library.js';
+import shell from './shell.js';
 
-const FEATURES = { autosave, revisions, patterns, links, checks };
+const FEATURES = { autosave, revisions, patterns, links, checks, canvas, panel, library, shell };
 
 export function withFeatures(component, context) {
     const inits = [];

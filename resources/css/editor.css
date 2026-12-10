@@ -1,5 +1,9 @@
 /* Editor UI (standalone page). Built into dist/editor.css. */
 @import "tailwindcss" theme(static);
+@import "./editor/canvas.css";
+@import "./editor/panel.css";
+@import "./editor/library.css";
+@import "./editor/shell.css";
 
 @source "../views/editor";
 @source "../js/editor";
