@@ -27,8 +27,9 @@ class TrameServiceProvider extends ServiceProvider
         $this->app->singleton(Localizer::class, fn ($app) => new Localizer($app['config']));
         $this->app->singleton(BlockRegistry::class, fn ($app) => new BlockRegistry($app, $app['config']));
         $this->app->singleton(HtmlSanitizer::class);
-        $this->app->singleton(MediaProvider::class, fn ($app) => $app->make($app['config']->get('trame.media.provider')));
-        $this->app->singleton(LinkResolver::class, fn ($app) => $app->make($app['config']->get('trame.links.resolver') ?: PageLinkResolver::class));
+        // Scoped: both keep a per-request lookup memo that must not outlive the request (Octane).
+        $this->app->scoped(MediaProvider::class, fn ($app) => $app->make($app['config']->get('trame.media.provider')));
+        $this->app->scoped(LinkResolver::class, fn ($app) => $app->make($app['config']->get('trame.links.resolver') ?: PageLinkResolver::class));
         $this->app->singleton(Trame::class);
         $this->app->alias(Trame::class, 'trame');
     }
@@ -102,7 +103,7 @@ class TrameServiceProvider extends ServiceProvider
     {
         $config = $this->app['config'];
 
-        if (! $config->get('trame.editor.enabled', true)) {
+        if (! $config->get('trame.editor.enabled', true) || $this->app->routesAreCached()) {
             return;
         }
 

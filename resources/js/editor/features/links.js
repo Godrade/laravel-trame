@@ -54,7 +54,7 @@ export default function links({ cfg, api }) {
         },
 
         openLinks(field, ctx = null) {
-            this.linkPicker.target = { field, ctx };
+            this.linkPicker.target = { field, ctx, nodeId: this.selectedId };
             this.linkPicker.search = '';
             this.linkPicker.open = true;
             this.loadLinks();
@@ -86,11 +86,14 @@ export default function links({ cfg, api }) {
         },
 
         pickLink(item) {
-            const { field, ctx } = this.linkPicker.target;
+            const { field, ctx, nodeId } = this.linkPicker.target;
 
             this.rememberLinks([item]);
-            this.setValue(field, item.ref, ctx);
             this.linkPicker.open = false;
+
+            if (nodeId === this.selectedId) {
+                this.setValue(field, item.ref, ctx);
+            }
         },
 
         clearLink(field, ctx = null) {

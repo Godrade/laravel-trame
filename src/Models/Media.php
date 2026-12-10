@@ -2,7 +2,9 @@
 
 namespace Godrade\Trame\Models;
 
+use Godrade\Trame\Trame;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Storage used by LocalDiskProvider only.
@@ -22,6 +24,15 @@ class Media extends Model
     protected $table = 'trame_media';
 
     protected $fillable = ['disk', 'path', 'name', 'mime', 'size', 'width', 'height', 'variants'];
+
+    protected static function booted(): void
+    {
+        static::deleted(function (Media $media): void {
+            Storage::disk($media->disk)->delete([$media->path, ...array_column($media->variants ?? [], 'path')]);
+            // Cached pages still point to the deleted file.
+            app(Trame::class)->bumpCacheVersion();
+        });
+    }
 
     protected function casts(): array
     {

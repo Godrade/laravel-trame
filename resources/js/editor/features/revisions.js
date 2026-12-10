@@ -49,7 +49,7 @@ export default function revisions({ cfg, api }) {
 
         /** First click confirms inline when unsaved changes would be lost. */
         async restoreRevision(item) {
-            if (this.readOnly || this.revs.restoring) {
+            if (this.readOnly || this.revs.restoring || this.saving || this.publishing) {
                 return;
             }
 

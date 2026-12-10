@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 // Prefix, middleware ("can:trame.edit" included) and "trame." name are applied by the service provider.
 
 Route::get('editor/{content}', [EditorController::class, 'show'])->name('editor');
-Route::get('editor/{content}/frame', [EditorController::class, 'frame'])->name('editor.frame');
+Route::get('editor/{content}/frame', [EditorController::class, 'frame'])->name('editor.frame')->middleware('throttle:trame-preview');
 Route::get('assets/{file}', AssetController::class)->name('assets');
 
 Route::prefix('api')->name('api.')->group(function () {

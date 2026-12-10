@@ -8,6 +8,9 @@ use Godrade\Trame\Support\Tokens;
 
 final class SectionLayout
 {
+    /** @var array<string, array<int, Field>> */
+    private static array $schemas = [];
+
     // Literal class names: Tailwind scans src, so never build these by concatenation.
     private const OVERLAY_OPACITY = ['0' => 'opacity-0', '20' => 'opacity-20', '40' => 'opacity-40', '60' => 'opacity-60', '80' => 'opacity-80'];
 
@@ -16,7 +19,8 @@ final class SectionLayout
     /** @return array<int, Field> */
     public static function schema(): array
     {
-        return [
+        // Built once per locale (labels are translated), not once per node.
+        return self::$schemas[app()->getLocale()] ??= [
             Field::color('bg')->allowCustom(),
             Field::image('bg_image'),
             Field::color('bg_overlay')->allowCustom()->advanced(),

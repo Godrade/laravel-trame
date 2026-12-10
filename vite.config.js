@@ -18,7 +18,8 @@ export default defineConfig({
             },
             output: {
                 entryFileNames: '[name].js',
-                chunkFileNames: '[name].js',
+                // Chunks are imported by relative URL, without the entry's ?v= query: the hash busts the cache.
+                chunkFileNames: '[name]-[hash].js',
                 assetFileNames: '[name][extname]',
             },
         },

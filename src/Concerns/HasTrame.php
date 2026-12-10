@@ -42,6 +42,9 @@ trait HasTrame
 
     public function renderTrame(string $key = 'default', ?string $locale = null, bool $draft = false): HtmlString
     {
-        return app(Trame::class)->renderContent($this->trame($key), $locale, $draft);
+        // Never created here: rendering a public page must not write.
+        $content = $this->trameContents()->where('key', $key)->first();
+
+        return $content ? app(Trame::class)->renderContent($content, $locale, $draft) : new HtmlString('');
     }
 }

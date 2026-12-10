@@ -151,7 +151,7 @@
 
                             @include('trame::editor.partials.field-control', ['f' => 'sub', 'c' => ', item', 'nested' => true])
 
-                            <template x-for="message in itemFieldErrors(field, index, sub, item)" :key="message">
+                            <template x-for="(message, i) in itemFieldErrors(field, index, sub, item)" :key="i + message">
                                 <p class="text-xs text-rose-600" x-text="message"></p>
                             </template>
                         </div>

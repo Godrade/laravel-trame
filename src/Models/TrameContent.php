@@ -54,27 +54,37 @@ class TrameContent extends Model
     public function recordRevision(string $kind, int|string|null $userId = null): Revision
     {
         $userId = is_numeric($userId) ? (int) $userId : null;
-        $latest = $this->revisions()->first();
+        $latest = $this->revisions()->select(['id', 'kind', 'revision', 'user_id', 'created_at'])->first();
         $window = (int) config('trame.revisions.coalesce_minutes', 10);
+
+        // Publishing the same draft again must not push real saves out of the history.
+        if ($kind === Revision::PUBLISH && $latest?->kind === Revision::PUBLISH && $latest->revision === $this->revision) {
+            return $latest;
+        }
 
         if ($kind === Revision::SAVE
             && $latest?->kind === Revision::SAVE
             && $latest->user_id === $userId
             && $latest->created_at->gt(now()->subMinutes($window))) {
             $latest->forceFill(['document' => $this->document, 'revision' => $this->revision])->save();
-            $revision = $latest;
-        } else {
-            $revision = $this->revisions()->create([
-                'revision' => $this->revision,
-                'kind' => $kind,
-                'document' => $this->document,
-                'user_id' => $userId,
-            ]);
+
+            return $latest;
         }
 
+        $revision = $this->revisions()->create([
+            'revision' => $this->revision,
+            'kind' => $kind,
+            'document' => $this->document,
+            'user_id' => $userId,
+        ]);
+
+        // Prune by id below the oldest kept row: a revision inserted concurrently is never deleted.
         $keep = max(1, (int) config('trame.revisions.keep', 50));
-        $keepIds = $this->revisions()->limit($keep)->pluck('id');
-        $this->revisions()->whereNotIn('id', $keepIds)->delete();
+        $cutoff = $this->revisions()->skip($keep)->take(1)->value('id');
+
+        if ($cutoff !== null) {
+            Revision::query()->where('trame_content_id', $this->getKey())->where('id', '<=', $cutoff)->delete();
+        }
 
         return $revision;
     }

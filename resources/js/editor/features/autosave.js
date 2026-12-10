@@ -66,7 +66,7 @@ export default function autosave() {
             });
             window.addEventListener('trame:save-failed', (event) => {
                 if (event.detail.status === 422 && event.detail.silent) {
-                    failedSnapshot = this.snapshot();
+                    failedSnapshot = event.detail.snapshot;
                 }
             });
             document.addEventListener('visibilitychange', () => {

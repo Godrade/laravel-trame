@@ -34,7 +34,9 @@ final class HtmlSanitizer
             ->allowElement('code')
             ->allowLinkSchemes(['http', 'https', 'mailto', 'tel'])
             ->allowRelativeLinks()
-            ->forceAttribute('a', 'rel', 'noopener noreferrer');
+            ->forceAttribute('a', 'rel', 'noopener noreferrer')
+            // Symfony truncates input at 20 000 bytes by default, below what rich text fields accept.
+            ->withMaxInputLength(-1);
 
         $this->sanitizer = new SymfonyHtmlSanitizer($config);
     }

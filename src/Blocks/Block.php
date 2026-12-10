@@ -30,8 +30,8 @@ abstract class Block
      */
     public static bool $box = false;
 
-    /** @var array<int, Field>|null */
-    private ?array $resolvedFields = null;
+    /** @var array<string, array<int, Field>> Keyed by locale. */
+    private array $resolvedFields = [];
 
     /** @return array<int, Field> */
     abstract public function schema(): array;
@@ -69,7 +69,8 @@ abstract class Block
     /** @return array<int, Field> */
     final public function fields(): array
     {
-        return $this->resolvedFields ??= array_values($this->schema());
+        // Labels are translated when the schema is built: one copy per locale (long-lived workers).
+        return $this->resolvedFields[app()->getLocale()] ??= array_values($this->schema());
     }
 
     /** @return array<string, mixed> */

@@ -214,7 +214,8 @@ final class DocumentValidator
         }
 
         $block = $this->blocks->get($node['type']);
-        $storedVersion = max(1, (int) ($node['v'] ?? $block::$version));
+        // Same rule as the normalizer: a block without "v" was stored with version 1.
+        $storedVersion = max(1, (int) ($node['v'] ?? 1));
 
         if ($storedVersion < $block::$version) {
             $data = $block->migrate($data, $storedVersion);

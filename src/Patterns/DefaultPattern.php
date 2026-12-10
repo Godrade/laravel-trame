@@ -2,6 +2,7 @@
 
 namespace Godrade\Trame\Patterns;
 
+use Godrade\Trame\Blocks\BlockRegistry;
 use Godrade\Trame\Support\Palette;
 use Illuminate\Support\Facades\Lang;
 
@@ -157,7 +158,7 @@ final class DefaultPattern implements Pattern
     /** @param array<string, mixed> $data */
     private function block(string $type, array $data): array
     {
-        return ['type' => $type, 'data' => $data];
+        return ['type' => $type, 'v' => app(BlockRegistry::class)->get($type)::$version, 'data' => $data];
     }
 
     private function column(int $md, array $blocks, array $settings = []): array

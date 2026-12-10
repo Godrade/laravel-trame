@@ -30,7 +30,8 @@ final class AssetController
         static $versions = [];
 
         $path = self::distPath().DIRECTORY_SEPARATOR.$file;
-        $versions[$file] ??= is_file($path) ? substr((string) md5_file($path), 0, 12) : 'missing';
+        // mtime and size instead of hashing the whole bundle on every editor load.
+        $versions[$file] ??= is_file($path) ? dechex((int) filemtime($path)).dechex((int) filesize($path)) : 'missing';
 
         return route('trame.assets', ['file' => $file, 'v' => $versions[$file]]);
     }

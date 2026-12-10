@@ -37,7 +37,16 @@ class Template extends Model
     protected static function booted(): void
     {
         // Global templates are resolved at render time: invalidate every cached page.
-        static::saved(fn () => app(Trame::class)->bumpCacheVersion());
-        static::deleted(fn () => app(Trame::class)->bumpCacheVersion());
+        // Copied templates live in the pages themselves and change nothing once saved.
+        static::saved(function (Template $template): void {
+            if ($template->is_global || $template->wasChanged('is_global')) {
+                app(Trame::class)->bumpCacheVersion();
+            }
+        });
+        static::deleted(function (Template $template): void {
+            if ($template->is_global) {
+                app(Trame::class)->bumpCacheVersion();
+            }
+        });
     }
 }

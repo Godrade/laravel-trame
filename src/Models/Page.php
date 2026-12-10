@@ -4,6 +4,7 @@ namespace Godrade\Trame\Models;
 
 use Godrade\Trame\Concerns\HasTrame;
 use Godrade\Trame\Concerns\HasTranslations;
+use Godrade\Trame\Trame;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -37,6 +38,17 @@ class Page extends Model
         'status' => self::STATUS_DRAFT,
     ];
 
+    protected static function booted(): void
+    {
+        // Cached renders embed the URLs of the pages they link to ("page:{id}").
+        static::updated(function (Page $page): void {
+            if ($page->wasChanged('slug')) {
+                app(Trame::class)->bumpCacheVersion();
+            }
+        });
+        static::deleted(fn () => app(Trame::class)->bumpCacheVersion());
+    }
+
     protected function casts(): array
     {
         return [
@@ -60,7 +72,7 @@ class Page extends Model
             return null;
         }
 
-        return static::query()->published()->where("slug->{$locale}", $slug)->first();
+        return static::query()->published()->where("slug->{$locale}", $slug)->orderBy('id')->first();
     }
 
     public function metaFor(string $key, ?string $locale = null): ?string

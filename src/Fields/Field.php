@@ -611,6 +611,10 @@ final class Field
 
     private function castOption(mixed $value): mixed
     {
+        if (! is_scalar($value)) {
+            return $this->default;
+        }
+
         foreach (array_keys($this->options) as $key) {
             if ((string) $key === (string) $value) {
                 return $key;

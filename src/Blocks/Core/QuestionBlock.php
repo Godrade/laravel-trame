@@ -4,7 +4,6 @@ namespace Godrade\Trame\Blocks\Core;
 
 use Godrade\Trame\Blocks\Block;
 use Godrade\Trame\Fields\Field;
-use Godrade\Trame\Support\HtmlSanitizer;
 use Godrade\Trame\Support\Tokens;
 
 /**
@@ -18,8 +17,6 @@ final class QuestionBlock extends Block
     public static string $icon = 'question';
 
     public static string $category = 'content';
-
-    public function __construct(private readonly HtmlSanitizer $sanitizer) {}
 
     public static function label(): string
     {
@@ -38,7 +35,7 @@ final class QuestionBlock extends Block
     public function with(array $data): array
     {
         return [
-            'answer' => $this->sanitizer->sanitize((string) $data['answer']),
+            'answer' => (string) $data['answer'],
             'classes' => Tokens::join('group border-b py-4', Tokens::RULE),
             'prose' => Tokens::join('mt-3 leading-7', Tokens::PROSE),
         ];

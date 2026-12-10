@@ -8,6 +8,7 @@ use Godrade\Trame\Models\Revision;
 use Godrade\Trame\Models\TrameContent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 final class ContentController
 {
@@ -21,29 +22,36 @@ final class ContentController
     public function update(Request $request, TrameContent $content, DocumentValidator $validator): JsonResponse
     {
         $request->validate(['revision' => ['nullable', 'integer']]);
-
-        // Optimistic locking: refuse to overwrite a draft saved by someone else in between.
-        if ($request->filled('revision') && (int) $request->input('revision') !== $content->revision) {
-            return response()->json([
-                'message' => __('trame::validation.conflict'),
-                'revision' => $content->revision,
-            ], 409);
-        }
-
         $validator->validate($request->input('document'));
+        $document = $this->normalizer->normalize($request->input('document'));
 
-        $content->document = $this->normalizer->normalize($request->input('document'));
-        $content->revision++;
-        $content->save();
-        $content->recordRevision(Revision::SAVE, $request->user()?->getAuthIdentifier());
+        return DB::transaction(function () use ($request, $content, $document): JsonResponse {
+            // Optimistic locking: the row is locked while its revision is compared, so two
+            // saves made from the same revision cannot both pass.
+            $content = TrameContent::query()->lockForUpdate()->findOrFail($content->getKey());
 
-        return $this->respond($content);
+            if ($request->filled('revision') && (int) $request->input('revision') !== $content->revision) {
+                return response()->json([
+                    'message' => __('trame::validation.conflict'),
+                    'revision' => $content->revision,
+                ], 409);
+            }
+
+            $content->document = $document;
+            $content->revision++;
+            $content->save();
+            $content->recordRevision(Revision::SAVE, $request->user()?->getAuthIdentifier());
+
+            return $this->respond($content, normalized: true);
+        });
     }
 
     public function publish(Request $request, TrameContent $content): JsonResponse
     {
-        $content->publish();
-        $content->recordRevision(Revision::PUBLISH, $request->user()?->getAuthIdentifier());
+        DB::transaction(function () use ($request, $content): void {
+            $content->publish();
+            $content->recordRevision(Revision::PUBLISH, $request->user()?->getAuthIdentifier());
+        });
 
         return $this->respond($content);
     }
@@ -55,13 +63,14 @@ final class ContentController
         return $this->respond($content);
     }
 
-    private function respond(TrameContent $content): JsonResponse
+    /** $normalized: the document was normalized just before being saved. */
+    private function respond(TrameContent $content, bool $normalized = false): JsonResponse
     {
         return response()->json([
             'id' => $content->getKey(),
             'key' => $content->key,
             'revision' => $content->revision,
-            'document' => $this->normalizer->normalize($content->document),
+            'document' => $normalized ? $content->document : $this->normalizer->normalize($content->document),
             'published_at' => $content->published_at?->toIso8601String(),
             'has_unpublished_changes' => $content->hasUnpublishedChanges(),
         ]);

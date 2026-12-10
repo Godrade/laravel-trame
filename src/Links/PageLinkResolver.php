@@ -11,15 +11,22 @@ class PageLinkResolver implements LinkResolver
 {
     public const LIMIT = 50;
 
+    /** @var array<int, Page|null> Pages already looked up: several links often share a target. */
+    private array $pages = [];
+
     public function resolve(string $ref, string $locale): ?string
     {
         if (! preg_match('/^page:(\d+)$/D', $ref, $match)) {
             return null;
         }
 
-        $page = Page::query()->find((int) $match[1]);
+        $id = (int) $match[1];
 
-        return $page ? $this->url($page, $locale) : null;
+        if (! array_key_exists($id, $this->pages)) {
+            $this->pages[$id] = Page::query()->find($id);
+        }
+
+        return $this->pages[$id] ? $this->url($this->pages[$id], $locale) : null;
     }
 
     public function options(string $locale, ?string $search): array

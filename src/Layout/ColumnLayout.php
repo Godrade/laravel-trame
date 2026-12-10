@@ -8,10 +8,14 @@ use Godrade\Trame\Support\Tokens;
 
 final class ColumnLayout
 {
+    /** @var array<string, array<int, Field>> */
+    private static array $schemas = [];
+
     /** @return array<int, Field> */
     public static function schema(): array
     {
-        return [
+        // Built once per locale (labels are translated), not once per node.
+        return self::$schemas[app()->getLocale()] ??= [
             Field::select('valign')->options(Tokens::keys(Tokens::VALIGN))->default('start')->advanced(),
             Field::select('gap')->label(__('trame::fields.blocks_gap'))->options(Tokens::SPACE)->default('sm')->responsive()->preview('space')->advanced(),
             ...Box::fields(),

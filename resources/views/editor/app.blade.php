@@ -260,7 +260,7 @@
                         </div>
 
                         <div class="min-h-0 flex-1 space-y-5 overflow-y-auto p-3">
-                            <template x-for="message in nodeErrors" :key="message">
+                            <template x-for="(message, i) in nodeErrors" :key="i + message">
                                 <p class="rounded-md bg-rose-50 px-2.5 py-1.5 text-xs text-rose-700" x-text="message"></p>
                             </template>
 
@@ -363,7 +363,7 @@
                                         </div>
                                     </template>
 
-                                    <template x-for="message in fieldErrors(field)" :key="message">
+                                    <template x-for="(message, i) in fieldErrors(field)" :key="i + message">
                                         <p class="text-xs text-rose-600" x-text="message"></p>
                                     </template>
                                 </div>

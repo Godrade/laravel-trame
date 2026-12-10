@@ -1,3 +1,4 @@
+import Alpine from 'alpinejs';
 import { api } from './api.js';
 import * as D from './document.js';
 import { withFeatures } from './features/index.js';
@@ -17,6 +18,23 @@ const TRAME_TYPE = 'application/x-trame';
 const FRAME_WIDTHS = { base: 390, md: 820 };
 
 const MODE_KEY = 'trame.editor.mode';
+
+// Alpine getters are not cached and templates read them many times per render:
+// document walks are memoized on the values they depend on.
+const memos = new Map();
+
+function memo(name, deps, compute) {
+    const cached = memos.get(name);
+
+    if (cached && cached.deps.every((dep, i) => dep === deps[i])) {
+        return cached.value;
+    }
+
+    const value = compute();
+    memos.set(name, { deps, value });
+
+    return value;
+}
 
 /** Approximate CSS of each option, drawn in the panel next to its name. */
 const SAMPLES = {
@@ -103,7 +121,7 @@ export default function editor() {
         templates: [],
         readOnly: cfg.canEdit === false,
         mediaCache: {},
-        media: { open: false, field: null, ctx: null, items: [], page: 1, total: 0, loading: false, uploading: false },
+        media: { open: false, field: null, ctx: null, nodeId: null, items: [], page: 1, total: 0, loading: false, uploading: false },
         templateDialog: { open: false, nodeId: null, name: '', global: false },
         templateMode: null, // { id, name, kind, is_global } while editing a template
         toast: null,
@@ -148,7 +166,8 @@ export default function editor() {
 
             window.addEventListener('message', (event) => this.onFrameMessage(event));
             window.addEventListener('beforeunload', (event) => {
-                if (!this.readOnly && (this.dirty || (pageState && this.snapshot() !== pageState.savedSnapshot))) {
+                // In template mode the page itself is stashed in pageState.
+                if (!this.readOnly && (this.dirty || (pageState && JSON.stringify(pageState.doc) !== pageState.savedSnapshot))) {
                     event.preventDefault();
                     event.returnValue = '';
                 }
@@ -172,10 +191,18 @@ export default function editor() {
             this.hasUnpublished = content.has_unpublished_changes;
             this.history = [];
             this.future = [];
+            this.lastCoalesce = null;
+            this.errors = {};
+            this.selectedId = null;
             this.savedSnapshot = this.snapshot();
             this.dirty = false;
             this.reindex();
             this.emit('loaded', { content });
+
+            // Not on the first load: the canvas renders the draft itself.
+            if (this.ready) {
+                this.refreshPreview();
+            }
         },
 
         /** Events for feature modules (features/*.js): loaded, changed, saved, published. */
@@ -199,7 +226,8 @@ export default function editor() {
         },
 
         snapshot() {
-            return JSON.stringify(this.doc);
+            // The raw object: serializing through Alpine's reactive proxy is several times slower.
+            return JSON.stringify(Alpine.raw(this.doc));
         },
 
         /**
@@ -279,7 +307,7 @@ export default function editor() {
             const seq = ++previewSeq;
 
             try {
-                const result = await api.post(cfg.endpoints.preview, { document: this.doc, locale: this.locale });
+                const result = await api.post(cfg.endpoints.preview, { document: Alpine.raw(this.doc), locale: this.locale });
 
                 if (seq !== previewSeq) {
                     return;
@@ -378,20 +406,19 @@ export default function editor() {
         },
 
         get tree() {
-            this.version;
-            const errors = this.errorMap;
+            return memo('tree', [this.version, this.errors, this.locale, this.breakpoint, this.defs], () => {
+                const errors = this.errorMap;
 
-            return D.flatten(this.doc).map((item) => ({
-                ...item,
-                label: this.labelOf(index.get(item.id)),
-                error: errors.has(item.id),
-            }));
+                return D.flatten(this.doc).map((item) => ({
+                    ...item,
+                    label: this.labelOf(index.get(item.id)),
+                    error: errors.has(item.id),
+                }));
+            });
         },
 
         get errorMap() {
-            this.version;
-
-            return D.errorMap(this.errors, index);
+            return memo('errorMap', [this.version, this.errors], () => D.errorMap(this.errors, index));
         },
 
         get errorCount() {
@@ -835,6 +862,11 @@ export default function editor() {
             this.select(pageState.selectedId);
             pageState = null;
             this.refreshPreview();
+
+            // Autosave skipped the page while the template was edited.
+            if (this.dirty) {
+                this.emit('changed', { dirty: true });
+            }
         },
 
         /* ---------------------------------------------------------------- fields */
@@ -1170,6 +1202,7 @@ export default function editor() {
         openMedia(field, ctx = null) {
             this.media.field = field;
             this.media.ctx = ctx;
+            this.media.nodeId = this.selectedId;
             this.media.open = true;
             this.loadMedia(1);
         },
@@ -1224,7 +1257,8 @@ export default function editor() {
         },
 
         pickMedia(item) {
-            if (this.media.field) {
+            // An upload can finish after the modal was closed or another node was selected.
+            if (this.media.field && this.media.open && this.media.nodeId === this.selectedId) {
                 this.setValue(this.media.field, item.id, this.media.ctx);
             }
 
@@ -1279,9 +1313,12 @@ export default function editor() {
                 this.templates.push(template);
                 this.templateDialog.open = false;
 
-                if (template.is_global) {
-                    const ref = D.makeGlobal(entry.level, template.id);
-                    this.mutate(() => entry.list.splice(entry.position, 1, ref));
+                // The document may have changed during the request: locate the node again.
+                const current = index.get(dialog.nodeId);
+
+                if (template.is_global && current) {
+                    const ref = D.makeGlobal(current.level, template.id);
+                    this.mutate(() => current.list.splice(current.position, 1, ref));
                     this.select(ref.id);
                 }
 
@@ -1429,7 +1466,7 @@ export default function editor() {
             } catch (error) {
                 if (error.status === 422 && error.payload?.errors) {
                     this.errors = error.payload.errors;
-                    this.emit('save-failed', { status: 422, silent: options.silent === true });
+                    this.emit('save-failed', { status: 422, silent: options.silent === true, snapshot: sent });
 
                     // A silent save (autosave) only records the errors: the panel shows them, nothing jumps.
                     if (options.silent) {
@@ -1459,7 +1496,16 @@ export default function editor() {
                 return false;
             }
 
-            if (this.publishing || (this.dirty && !(await this.save()))) {
+            if (this.publishing) {
+                return;
+            }
+
+            // An autosave may be in flight: wait for it instead of giving up silently.
+            while (this.saving) {
+                await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+
+            if (this.dirty && !(await this.save())) {
                 return;
             }
 
@@ -1500,6 +1546,17 @@ export default function editor() {
             const key = (event.key ?? '').toLowerCase();
             const target = fromFrame ? null : event.target;
             const typing = target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+            const modal = this.media.open || this.templateDialog.open || this.linkPicker.open || this.revs.open;
+
+            // Shortcuts must not edit the document behind an open modal (links and history close themselves).
+            if (modal && !(mod && key === 's')) {
+                if (key === 'escape') {
+                    this.media.open = false;
+                    this.templateDialog.open = false;
+                }
+
+                return;
+            }
 
             if (mod && key === 's') {
                 event.preventDefault?.();
@@ -1514,7 +1571,7 @@ export default function editor() {
                 event.preventDefault?.();
                 this.remove(this.selectedId);
             } else if (key === 'escape' && !typing) {
-                this.media.open || this.templateDialog.open ? ((this.media.open = false), (this.templateDialog.open = false)) : this.selectParent();
+                this.selectParent();
             }
         },
 

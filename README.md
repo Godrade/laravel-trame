@@ -601,7 +601,8 @@ tell Trame how to build a page URL:
 ```
 
 Bind your own resolver (`trame.links.resolver`) to link to other models. Published renders are cached:
-after renaming a slug, run `php artisan trame:clear` so pages linking to it pick up the new URL.
+renaming or deleting a `Page` invalidates them; with your own models, call
+`app(\Godrade\Trame\Trame::class)->bumpCacheVersion()` when a linked URL changes.
 
 ## Starter sections
 

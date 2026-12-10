@@ -7,6 +7,7 @@ use Godrade\Trame\Models\Revision;
 use Godrade\Trame\Models\TrameContent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 final class RevisionController
 {
@@ -36,11 +37,17 @@ final class RevisionController
     public function restore(Request $request, TrameContent $content, int $revision, DocumentNormalizer $normalizer): JsonResponse
     {
         $snapshot = $content->revisions()->findOrFail($revision);
+        $document = $normalizer->normalize($snapshot->document);
 
-        $content->document = $normalizer->normalize($snapshot->document);
-        $content->revision++;
-        $content->save();
-        $content->recordRevision(Revision::RESTORE, $request->user()?->getAuthIdentifier());
+        $content = DB::transaction(function () use ($request, $content, $document): TrameContent {
+            $content = TrameContent::query()->lockForUpdate()->findOrFail($content->getKey());
+            $content->document = $document;
+            $content->revision++;
+            $content->save();
+            $content->recordRevision(Revision::RESTORE, $request->user()?->getAuthIdentifier());
+
+            return $content;
+        });
 
         return app(ContentController::class)->show($content);
     }

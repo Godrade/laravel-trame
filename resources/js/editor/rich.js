@@ -1,5 +1,7 @@
-import { Editor } from '@tiptap/core';
-import StarterKit from '@tiptap/starter-kit';
+// Tiptap is most of the editor bundle: loaded once, when the first rich text field opens.
+let tiptap = null;
+
+const loadTiptap = () => (tiptap ??= Promise.all([import('@tiptap/core'), import('@tiptap/starter-kit')]));
 
 /**
  * Rich text field. The Tiptap instance lives in a closure: putting it in
@@ -13,7 +15,14 @@ export default function richField(field) {
     return {
         active: {},
 
-        init() {
+        async init() {
+            const [{ Editor }, { default: StarterKit }] = await loadTiptap();
+
+            // The field can be gone by the time the chunk arrives (selection changed).
+            if (!this.$refs.area?.isConnected) {
+                return;
+            }
+
             editor = new Editor({
                 element: this.$refs.area,
                 extensions: [

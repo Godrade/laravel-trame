@@ -11,10 +11,14 @@ use Godrade\Trame\Support\Tokens;
  */
 final class BlockLayout
 {
+    /** @var array<string, array<int, Field>> */
+    private static array $schemas = [];
+
     /** @return array<int, Field> */
     public static function schema(): array
     {
-        return [
+        // Built once per locale (labels are translated), not once per node.
+        return self::$schemas[app()->getLocale()] ??= [
             Field::select('margin_top')->options(Tokens::SPACE)->responsive()->group(__('trame::fields.group_spacing'))->preview('space')->advanced(),
             Field::select('margin_bottom')->options(Tokens::SPACE)->responsive()->preview('space')->advanced(),
             ...Box::fields(),

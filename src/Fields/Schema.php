@@ -18,9 +18,11 @@ final class Schema
     public static function rules(array $fields, Localizer $localizer): array
     {
         $rules = [];
+        $locales = $localizer->locales();
+        $fallback = $localizer->fallback();
 
         foreach ($fields as $field) {
-            $rules = [...$rules, ...$field->validationRules($localizer->locales(), $localizer->fallback())];
+            $rules = [...$rules, ...$field->validationRules($locales, $fallback)];
         }
 
         return $rules;
@@ -36,11 +38,13 @@ final class Schema
     {
         $data = is_array($data) ? $data : [];
         $out = [];
+        $locales = $localizer->locales();
+        $fallback = $localizer->fallback();
 
         foreach ($fields as $field) {
             $out[$field->name] = array_key_exists($field->name, $data)
-                ? $field->normalize($data[$field->name], $localizer->locales(), $sanitizer, $localizer->fallback())
-                : $field->defaultFor($localizer->fallback());
+                ? $field->normalize($data[$field->name], $locales, $sanitizer, $fallback)
+                : $field->defaultFor($fallback);
         }
 
         return $out;

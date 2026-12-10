@@ -60,12 +60,22 @@ it('keeps only the configured number of revisions', function () {
     config(['trame.revisions.keep' => 3]);
 
     foreach (range(1, 5) as $i) {
-        $this->postJson(route('trame.api.contents.publish', $this->content))->assertOk();
+        $this->content->revision = $i;
+        $this->content->recordRevision(Revision::PUBLISH);
     }
 
     expect(Revision::count())->toBe(3);
     expect(Revision::orderBy('id')->first()->id)->toBe(3);
 });
+
+it('does not record the same published draft twice', function () {
+    foreach (range(1, 3) as $i) {
+        $this->postJson(route('trame.api.contents.publish', $this->content))->assertOk();
+    }
+
+    expect(Revision::count())->toBe(1);
+});
+
 
 it('lists revisions latest first without documents', function () {
     ($this->saveDraft)('A');

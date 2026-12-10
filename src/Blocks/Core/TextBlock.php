@@ -4,7 +4,6 @@ namespace Godrade\Trame\Blocks\Core;
 
 use Godrade\Trame\Blocks\Block;
 use Godrade\Trame\Fields\Field;
-use Godrade\Trame\Support\HtmlSanitizer;
 use Godrade\Trame\Support\Tokens;
 
 final class TextBlock extends Block
@@ -17,8 +16,6 @@ final class TextBlock extends Block
 
     /** "lead" is an introduction paragraph, one step larger. */
     public const SIZES = ['base' => 'leading-7', 'lead' => 'text-lg leading-8 sm:text-xl sm:leading-9'];
-
-    public function __construct(private readonly HtmlSanitizer $sanitizer) {}
 
     public static function label(): string
     {
@@ -42,8 +39,7 @@ final class TextBlock extends Block
         $color = Tokens::color($data['color'], 'text');
 
         return [
-            // Sanitized on save; sanitized again here in case data was written outside the API.
-            'html' => $this->sanitizer->sanitize((string) $data['content']),
+            'html' => (string) $data['content'],
             'classes' => Tokens::join(
                 Tokens::PROSE,
                 self::SIZES[$data['size']] ?? '',

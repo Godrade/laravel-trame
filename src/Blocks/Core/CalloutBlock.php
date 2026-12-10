@@ -4,7 +4,6 @@ namespace Godrade\Trame\Blocks\Core;
 
 use Godrade\Trame\Blocks\Block;
 use Godrade\Trame\Fields\Field;
-use Godrade\Trame\Support\HtmlSanitizer;
 use Godrade\Trame\Support\Tokens;
 
 /**
@@ -26,8 +25,6 @@ final class CalloutBlock extends Block
         'warning' => ['border-amber-500', 'text-amber-600'],
     ];
 
-    public function __construct(private readonly HtmlSanitizer $sanitizer) {}
-
     public static function label(): string
     {
         return __('trame::blocks.callout');
@@ -45,7 +42,7 @@ final class CalloutBlock extends Block
     public function with(array $data): array
     {
         return [
-            'html' => $this->sanitizer->sanitize((string) $data['content']),
+            'html' => (string) $data['content'],
             'tone' => isset(self::TONES[$data['tone']]) ? $data['tone'] : 'info',
             'classes' => Tokens::join('flex gap-3 border-s-4 bg-current/5 px-5 py-4', (self::TONES[$data['tone']] ?? self::TONES['info'])[0]),
             'icon' => Tokens::join('mt-1 size-5 shrink-0', (self::TONES[$data['tone']] ?? self::TONES['info'])[1]),

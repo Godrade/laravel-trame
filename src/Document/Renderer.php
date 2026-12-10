@@ -140,14 +140,14 @@ final class Renderer
         }
 
         if (! $this->blocks->has($node['type'])) {
-            return $this->editing ? '<!-- trame: unknown block "'.e($node['type']).'" -->' : '';
+            return $this->notice($node, 'block', __('trame::blocks.unknown', ['type' => $node['type']]));
         }
 
         $block = $this->blocks->get($node['type']);
         $data = Schema::resolve($block->fields(), $node['data'] ?? [], $this->locale, $this->localizer);
 
         if ($data === null) {
-            return '';
+            return $this->notice($node, 'block', __('trame::blocks.untranslated', ['block' => $block::label(), 'locale' => $this->locale]));
         }
 
         $settings = $node['settings'] ?? [];
@@ -168,9 +168,7 @@ final class Renderer
         ])->render();
 
         if ($this->editing && $node['type'] !== 'spacer' && self::isEmpty($html)) {
-            // currentColor: readable on light and dark sections alike.
-            $html = '<div style="border:1px dashed currentColor;padding:12px 16px;font:13px system-ui,sans-serif;opacity:.55">'
-                .e(__('trame::blocks.empty', ['block' => $block::label()])).'</div>';
+            $html = self::hint(__('trame::blocks.empty', ['block' => $block::label()]));
         }
 
         // Wrapper only when needed: margins, appearance, and hide classes in public output.
@@ -191,9 +189,29 @@ final class Renderer
         return $attributes === '' ? $html : '<div'.$attributes.'>'.$html.'</div>';
     }
 
+    /**
+     * A node that renders nothing must stay selectable in the editor, or it could
+     * never be fixed or removed. Public output: nothing.
+     */
+    private function notice(array $node, string $kind, string $message): string
+    {
+        return $this->editing
+            ? '<div data-trame-id="'.e($node['id']).'" data-trame-node="'.$kind.'">'.self::hint($message).'</div>'
+            : '';
+    }
+
+    /** Editor-only hint. Inline styles and currentColor: readable on any host CSS and background. */
+    private static function hint(string $message): string
+    {
+        return '<div style="border:1px dashed currentColor;padding:12px 16px;font:13px system-ui,sans-serif;opacity:.55">'.e($message).'</div>';
+    }
+
     /** True when the rendered block shows nothing: no text and no media. */
     private static function isEmpty(string $html): bool
     {
+        // Decorative icons (aria-hidden) are not content: a callout with only its icon is empty.
+        $html = (string) preg_replace('/<svg\b[^>]*aria-hidden="true"[^>]*>.*?<\/svg>/is', '', $html);
+
         if (preg_match('/<(img|svg|iframe|video|hr)\b/i', $html)) {
             return false;
         }
@@ -217,17 +235,23 @@ final class Renderer
         $ref = (int) $node['ref'];
 
         if (in_array($ref, $this->templateStack, true) || count($this->templateStack) >= self::MAX_TEMPLATE_DEPTH) {
-            return '';
+            return $this->notice($node, 'global', __('trame::blocks.template_loop'));
         }
 
-        $template = $this->templates["{$kind}:{$ref}"] ??= Template::query()
-            ->whereKey($ref)
-            ->where('kind', $kind)
-            ->where('is_global', true)
-            ->first();
+        $key = "{$kind}:{$ref}";
+
+        if (! array_key_exists($key, $this->templates)) {
+            $this->templates[$key] = Template::query()
+                ->whereKey($ref)
+                ->where('kind', $kind)
+                ->where('is_global', true)
+                ->first();
+        }
+
+        $template = $this->templates[$key];
 
         if ($template === null) {
-            return '';
+            return $this->notice($node, 'global', __('trame::blocks.template_missing'));
         }
 
         $this->templateStack[] = $ref;
