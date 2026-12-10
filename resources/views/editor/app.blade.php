@@ -38,15 +38,21 @@
             <span x-show="templateMode?.is_global" class="text-xs text-amber-700" x-text="'· ' + t.template_global_help"></span>
         </div>
 
-        <div class="flex min-h-0 flex-1">
+        {{-- Panel widths and visibility are driven from here (features/shell.js), not by the panels themselves. --}}
+        <div class="tr-shell flex min-h-0 flex-1" :class="{ 'tr-left-collapsed': leftCollapsed, 'tr-right-collapsed': rightCollapsed }"
+             :style="`--tr-left: ${leftWidth}px; --tr-right: ${rightWidth}px`">
 
             {{-- ======================================================= Left panel --}}
         @include('trame::editor.partials.shell.left')
+            <div class="tr-resizer" x-show="!leftCollapsed" role="separator" aria-orientation="vertical" tabindex="0" :aria-label="t.panel_resize"
+                 @pointerdown.prevent="resizePanel('left', $event)" @keydown.left.prevent="resizePanelBy('left', -16)" @keydown.right.prevent="resizePanelBy('left', 16)"></div>
 
             {{-- ========================================================== Canvas --}}
         @include('trame::editor.partials.shell.canvas')
 
             {{-- ===================================================== Right panel --}}
+            <div class="tr-resizer" x-show="!rightCollapsed" role="separator" aria-orientation="vertical" tabindex="0" :aria-label="t.panel_resize"
+                 @pointerdown.prevent="resizePanel('right', $event)" @keydown.left.prevent="resizePanelBy('right', 16)" @keydown.right.prevent="resizePanelBy('right', -16)"></div>
         @include('trame::editor.partials.shell.right')
         </div>
 
@@ -63,7 +69,7 @@
         @include('trame::editor.partials.features.shell-modals')
 
         {{-- ============================================================ Toast --}}
-        <div x-show="toast" x-cloak x-transition.opacity class="fixed bottom-4 left-1/2 z-50 -translate-x-1/2">
+        <div x-show="toast" x-cloak x-transition.opacity class="fixed bottom-4 left-1/2 z-50 -translate-x-1/2" role="status" aria-live="polite">
             <div class="rounded-lg px-4 py-2 text-sm shadow-lg"
                  :class="{ success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', info: 'bg-zinc-900 text-white' }[toast?.tone ?? 'info']"
                  x-text="toast?.message"></div>

@@ -1211,23 +1211,7 @@ export default function editor() {
             this.media.ctx = ctx;
             this.media.nodeId = this.selectedId;
             this.media.open = true;
-            this.loadMedia(1);
-        },
-
-        async loadMedia(page) {
-            this.media.loading = true;
-
-            try {
-                const result = await api.get(`${cfg.endpoints.media}?page=${page}`);
-                this.media.items = result.data;
-                this.media.total = result.total;
-                this.media.page = page;
-                result.data.forEach((item) => (this.mediaCache[item.id] = item));
-            } catch (error) {
-                this.fail(error);
-            } finally {
-                this.media.loading = false;
-            }
+            this.loadMediaPage(1);
         },
 
         async upload(files) {
@@ -1251,7 +1235,7 @@ export default function editor() {
                     this.mediaCache[last.id] = last;
                 }
 
-                await this.loadMedia(1);
+                await this.loadMediaPage(1);
 
                 if (last && files.length === 1) {
                     this.pickMedia(last);
@@ -1553,7 +1537,7 @@ export default function editor() {
             const key = (event.key ?? '').toLowerCase();
             const target = fromFrame ? null : event.target;
             const typing = target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
-            const modal = this.media.open || this.templateDialog.open || this.linkPicker.open || this.revs.open;
+            const modal = this.media.open || this.templateDialog.open || this.linkPicker.open || this.revs.open || this.shortcutsOpen || this.blockChooser.open;
 
             // Shortcuts must not edit the document behind an open modal (links and history close themselves).
             if (modal && !(mod && key === 's')) {
@@ -1574,6 +1558,18 @@ export default function editor() {
             } else if (mod && key === 'y' && !typing) {
                 event.preventDefault?.();
                 this.redo();
+            } else if (mod && key === 'd' && !typing && this.selectedId) {
+                event.preventDefault?.();
+                this.duplicate(this.selectedId);
+            } else if (mod && key === 'c' && !typing && this.selectedId && (fromFrame || window.getSelection()?.isCollapsed !== false)) {
+                // Only when no text is selected: copying text must keep working.
+                this.copyNode();
+            } else if (mod && key === 'v' && !typing) {
+                if (this.pasteNode()) {
+                    event.preventDefault?.();
+                }
+            } else if (key === '?' && !typing) {
+                this.shortcutsOpen = true;
             } else if ((key === 'delete' || key === 'backspace') && !typing && this.selectedId) {
                 event.preventDefault?.();
                 this.remove(this.selectedId);

@@ -15,5 +15,8 @@ interface MediaProvider
     public function find(int|string $id): ?MediaItem;
 
     /** @return array{data: array<int, MediaItem>, total: int} */
-    public function list(int $page = 1, int $perPage = 30): array;
+    public function list(int $page = 1, int $perPage = 30, ?string $search = null): array;
+
+    /** Deletes a media of the Trame library. False when it does not exist (or is not part of the library). */
+    public function delete(int|string $id): bool;
 }

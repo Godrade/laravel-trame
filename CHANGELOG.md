@@ -28,6 +28,10 @@ First release.
 - Locked sections (structure frozen in simple mode), checks panel (translations to do, images without
   alternative text, heading levels), hints on empty blocks in the canvas.
 - Solid buttons pick dark or white text from the chosen colour's lightness.
+- Editor UX: insert button between blocks, rich text toolbar in place, errors outlined in the canvas, tabs
+  and breadcrumb in the settings panel, colour picker, block icons, single save state, empty page start,
+  media search / delete / drop upload (`MediaProvider::delete` and search parameter), dark theme,
+  resizable panels, shortcuts help, copy and paste, small-screen notice.
 - Simple and advanced editor modes: simple by default (content only, short palette), advanced with the
   `trame.advanced` gate and a toolbar toggle. `Field::advanced()`, `trame.editor.simple.blocks` and `.layouts`.
 - Visual samples for radius, shadow, border and spacing options (`Field::preview()`).

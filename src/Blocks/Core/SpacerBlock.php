@@ -10,7 +10,7 @@ final class SpacerBlock extends Block
 {
     public static string $type = 'spacer';
 
-    public static string $icon = 'arrows-vertical';
+    public static string $icon = 'spacer';
 
     public static string $category = 'layout';
 

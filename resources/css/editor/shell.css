@@ -1,1 +1,77 @@
-/* Editor styles of the "shell" feature. Imported by ../editor.css. */
+/* Editor styles of the "shell" feature: dark theme, panel resizing, focus. */
+
+/*
+ * Dark theme: the UI is written with the zinc scale and white, so the scale is
+ * inverted here instead of adding a dark variant to every class.
+ */
+[data-theme="dark"] {
+    color-scheme: dark;
+    --color-white: #1c1c1f;
+    --color-zinc-50: #232327;
+    --color-zinc-100: #2b2b30;
+    --color-zinc-200: #3a3a41;
+    --color-zinc-300: #4d4d56;
+    --color-zinc-400: #8b8b96;
+    --color-zinc-500: #a1a1aa;
+    --color-zinc-600: #c4c4cc;
+    --color-zinc-700: #d4d4d8;
+    --color-zinc-800: #e4e4e7;
+    --color-zinc-900: #f4f4f5;
+    --color-zinc-950: #fafafa;
+    --color-indigo-50: rgb(99 102 241 / 0.18);
+    --color-indigo-900: #c7d2fe;
+    --color-amber-50: rgb(245 158 11 / 0.14);
+    --color-amber-100: rgb(245 158 11 / 0.22);
+    --color-amber-700: #fcd34d;
+    --color-amber-800: #fcd34d;
+    --color-amber-900: #fde68a;
+    --color-sky-50: rgb(14 165 233 / 0.14);
+    --color-sky-100: rgb(14 165 233 / 0.22);
+    --color-sky-800: #bae6fd;
+    --color-sky-900: #bae6fd;
+    --color-rose-50: rgb(244 63 94 / 0.14);
+    --color-rose-100: rgb(244 63 94 / 0.22);
+    --color-rose-600: #fb7185;
+    --color-rose-700: #fda4af;
+    --color-orange-50: rgb(249 115 22 / 0.14);
+    --color-orange-100: rgb(249 115 22 / 0.22);
+    --color-orange-600: #fdba74;
+    --color-orange-700: #fdba74;
+}
+
+/* "white" is also the text colour on coloured buttons: keep it white there. */
+[data-theme="dark"] .text-white { color: #fff; }
+[data-theme="dark"] .bg-zinc-900.text-white,
+[data-theme="dark"] .tr-btn-dark { color: #18181b; }
+
+@layer components {
+    .tr-resizer {
+        @apply relative z-10 -mx-0.5 w-1 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-indigo-400 focus-visible:bg-indigo-500 focus-visible:outline-none;
+    }
+
+    .tr-kbd {
+        @apply inline-flex min-w-6 items-center justify-center rounded border border-zinc-300 bg-zinc-50 px-1.5 py-0.5 font-sans text-xs font-medium text-zinc-700;
+    }
+}
+
+/* The panels keep their own markup: their width and visibility are set from the shell wrapper. */
+.tr-shell > aside:first-of-type { width: var(--tr-left); }
+.tr-shell > aside:last-of-type { width: var(--tr-right); }
+.tr-shell.tr-left-collapsed > aside:first-of-type,
+.tr-shell.tr-right-collapsed > aside:last-of-type { display: none; }
+
+body.tr-resizing { cursor: col-resize; user-select: none; }
+body.tr-resizing iframe { pointer-events: none; }
+
+/* One visible focus style for keyboard users, whatever the control. */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* Modal veils use zinc-900, which the dark theme turns into a light colour. */
+[data-theme="dark"] .bg-zinc-900\/40 { background-color: rgb(0 0 0 / 0.6); }

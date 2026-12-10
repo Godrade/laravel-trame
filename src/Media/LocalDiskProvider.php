@@ -67,14 +67,35 @@ final class LocalDiskProvider implements MediaProvider
         return $this->found[$id];
     }
 
-    public function list(int $page = 1, int $perPage = 30): array
+    public function list(int $page = 1, int $perPage = 30, ?string $search = null): array
     {
-        $paginator = Media::query()->latest('id')->paginate($perPage, ['*'], 'page', max(1, $page));
+        $paginator = Media::query()
+            ->when(filled($search), fn ($query) => $query->whereRaw("lower(name) like ? escape '!'", [$this->likePattern((string) $search)]))
+            ->latest('id')
+            ->paginate($perPage, ['*'], 'page', max(1, $page));
 
         return [
             'data' => array_map(fn (Media $media) => $this->toItem($media), $paginator->items()),
             'total' => $paginator->total(),
         ];
+    }
+
+    public function delete(int|string $id): bool
+    {
+        if (! is_int($id) && ! ctype_digit($id)) {
+            return false;
+        }
+
+        unset($this->found[(int) $id]);
+
+        // The model's deleted event removes the files and bumps the render cache.
+        return Media::query()->find((int) $id)?->delete() === true;
+    }
+
+    /** "!" is the escape character so that %, _ typed by the user stay literal on every database. */
+    private function likePattern(string $search): string
+    {
+        return '%'.strtr(mb_strtolower(trim($search)), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
     }
 
     /**

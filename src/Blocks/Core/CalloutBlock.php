@@ -14,7 +14,7 @@ final class CalloutBlock extends Block
 {
     public static string $type = 'callout';
 
-    public static string $icon = 'note';
+    public static string $icon = 'callout';
 
     public static string $category = 'content';
 

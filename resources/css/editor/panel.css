@@ -1,1 +1,5 @@
 /* Editor styles of the "panel" feature. Imported by ../editor.css. */
+
+@layer components {
+    .tr-seg > button[role="tab"][aria-selected="true"] { @apply bg-white text-zinc-900 shadow-sm; }
+}

@@ -174,6 +174,11 @@ build (`trame.editor.preview.vite`), so what you see is what is published.
   on the locale switcher and marked in the structure tree), images without alternative text, heading levels
   that skip a step or repeat the h1
 - Empty blocks show a hint in the canvas until they are filled
+- "+" between blocks to insert one in place, floating toolbar (bold, italic, link) while editing rich text
+- Settings in tabs (Content, Style, Advanced), breadcrumb of the selected element, compact colour picker
+- Dark theme, collapsible and resizable panels, keyboard shortcuts (press `?`), copy and paste of elements,
+  also from one page to another
+- Media library with search, deletion and drag and drop upload
 
 To change the canvas markup, see [Editor preview](#editor-preview).
 
@@ -529,7 +534,8 @@ Validation errors use full paths: `document.sections.0.rows.0.columns.1.blocks.2
 
 ## Media
 
-Implement `Godrade\Trame\Media\MediaProvider` and set `trame.media.provider`.
+Implement `Godrade\Trame\Media\MediaProvider` (`store`, `find`, `list` with an optional search, `delete`) and
+set `trame.media.provider`.
 `LocalDiskProvider` (Laravel disk + `trame_media` table) is the default.
 
 Images are served with `srcset` and a `sizes` attribute computed from the column width. `LocalDiskProvider`

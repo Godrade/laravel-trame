@@ -73,26 +73,48 @@
 </template>
 
 <template x-if="{{ $f }}.type === 'color'">
-    <div class="flex flex-wrap items-center gap-1.5">
-        <button type="button" x-show="!{{ $f }}.required" @click="setValue({{ $f }}, null{{ $c }})" :title="t.none"
-                class="relative size-6 overflow-hidden rounded-full border border-zinc-300 bg-white"
-                :class="value({{ $f }}{{ $c }}) === null ? 'ring-2 ring-indigo-500 ring-offset-1' : ''">
-            <span class="absolute inset-0 m-auto h-px w-7 rotate-45 bg-rose-500"></span>
+    <div class="relative" x-data="{ open: false }" @click.outside="open = false"
+         @keydown.escape="if (open) { $event.stopPropagation(); open = false; $refs.trigger.focus() }">
+        <button type="button" x-ref="trigger" class="tr-input flex w-full items-center gap-2 text-start" aria-haspopup="dialog" :aria-expanded="open"
+                @click="open = !open; if (open) $nextTick(() => pnlFocusSwatch($refs.grid))">
+            <span class="relative size-5 shrink-0 overflow-hidden rounded-full border border-zinc-900/20" :style="pnlSwatchStyle(value({{ $f }}{{ $c }}))">
+                <span x-show="value({{ $f }}{{ $c }}) === null" class="absolute inset-0 m-auto h-px w-6 rotate-45 bg-rose-500"></span>
+            </span>
+            <span class="min-w-0 flex-1 truncate text-sm" x-text="pnlColorLabel({{ $f }}, value({{ $f }}{{ $c }}))"></span>
+            <svg class="size-4 shrink-0 text-zinc-400" aria-hidden="true"><use href="#tr-i-chevron-down"/></svg>
         </button>
-        <template x-for="color in {{ $f }}.palette" :key="color">
-            <button type="button" @click="setValue({{ $f }}, color{{ $c }})" :title="color"
-                    class="size-6 rounded-full border border-zinc-900/10"
-                    :class="value({{ $f }}{{ $c }}) === color ? 'ring-2 ring-indigo-500 ring-offset-1' : ''"
-                    :style="`background: ${swatch(color)}`"></button>
-        </template>
-        <label x-show="{{ $f }}.allow_custom && !simple" class="relative size-6 cursor-pointer overflow-hidden rounded-full border border-zinc-300"
-               :class="String(value({{ $f }}{{ $c }}) ?? '').startsWith('#') ? 'ring-2 ring-indigo-500 ring-offset-1' : ''"
-               :style="String(value({{ $f }}{{ $c }}) ?? '').startsWith('#') ? `background: ${value({{ $f }}{{ $c }})}` : 'background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red)'"
-               :title="t.custom">
-            <input type="color" class="absolute inset-0 cursor-pointer opacity-0"
-                   :value="String(value({{ $f }}{{ $c }}) ?? '').startsWith('#') ? value({{ $f }}{{ $c }}) : '#000000'"
-                   @input="setValue({{ $f }}, $event.target.value{{ $c }})">
-        </label>
+
+        <div x-show="open" x-cloak role="dialog" :aria-label="{{ $f }}.label"
+             class="absolute inset-x-0 top-full z-30 mt-1 space-y-2 rounded-lg border border-zinc-200 bg-white p-2.5 shadow-lg">
+            <div x-ref="grid" role="listbox" class="grid grid-cols-8 gap-1.5" @keydown="pnlGridKey($event)">
+                <button type="button" x-show="!{{ $f }}.required" data-pnl-swatch role="option" tabindex="-1" :title="t.none" :aria-label="t.none"
+                        :aria-selected="value({{ $f }}{{ $c }}) === null"
+                        @click="setValue({{ $f }}, null{{ $c }}); open = false; $refs.trigger.focus()"
+                        class="relative size-7 overflow-hidden rounded-full border border-zinc-300 bg-white aria-selected:ring-2 aria-selected:ring-indigo-500 aria-selected:ring-offset-1 focus-visible:outline-2 focus-visible:outline-indigo-500">
+                    <span class="absolute inset-0 m-auto h-px w-8 rotate-45 bg-rose-500"></span>
+                </button>
+                <template x-for="color in {{ $f }}.palette" :key="color">
+                    <button type="button" data-pnl-swatch role="option" tabindex="-1" :title="color" :aria-label="color"
+                            :aria-selected="value({{ $f }}{{ $c }}) === color"
+                            @click="setValue({{ $f }}, color{{ $c }}); open = false; $refs.trigger.focus()"
+                            class="size-7 rounded-full border border-zinc-900/10 aria-selected:ring-2 aria-selected:ring-indigo-500 aria-selected:ring-offset-1 focus-visible:outline-2 focus-visible:outline-indigo-500"
+                            :style="`background: ${swatch(color)}`"></button>
+                </template>
+            </div>
+
+            <div x-show="{{ $f }}.allow_custom && !simple" class="flex items-center gap-2 border-t border-zinc-100 pt-2">
+                <input type="text" class="tr-input min-w-0 flex-1 font-mono" maxlength="7" placeholder="#000000" :aria-label="t.color_hex"
+                       :value="String(value({{ $f }}{{ $c }}) ?? '').startsWith('#') ? value({{ $f }}{{ $c }}) : ''"
+                       @change="pnlHex($event.target.value) ? setValue({{ $f }}, pnlHex($event.target.value){{ $c }}) : ($event.target.value = String(value({{ $f }}{{ $c }}) ?? '').startsWith('#') ? value({{ $f }}{{ $c }}) : '')">
+                <label class="relative size-7 shrink-0 cursor-pointer overflow-hidden rounded-full border border-zinc-300"
+                       :style="String(value({{ $f }}{{ $c }}) ?? '').startsWith('#') ? `background: ${value({{ $f }}{{ $c }})}` : 'background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red)'"
+                       :title="t.custom">
+                    <input type="color" class="absolute inset-0 cursor-pointer opacity-0" :aria-label="t.custom"
+                           :value="pnlHexOf(value({{ $f }}{{ $c }}))"
+                           @input="setValue({{ $f }}, $event.target.value{{ $c }})">
+                </label>
+            </div>
+        </div>
     </div>
 </template>
 

@@ -25,7 +25,7 @@ final class GalleryBlock extends Block
 
     public static string $type = 'gallery';
 
-    public static string $icon = 'photo';
+    public static string $icon = 'gallery';
 
     public static string $category = 'media';
 

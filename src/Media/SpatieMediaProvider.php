@@ -47,14 +47,30 @@ final class SpatieMediaProvider implements MediaProvider
         return $media ? $this->toItem($media) : null;
     }
 
-    public function list(int $page = 1, int $perPage = 30): array
+    public function list(int $page = 1, int $perPage = 30, ?string $search = null): array
     {
-        $paginator = $this->query()->latest('id')->paginate($perPage, ['*'], 'page', max(1, $page));
+        $pattern = filled($search) ? '%'.strtr(mb_strtolower(trim((string) $search)), ['!' => '!!', '%' => '!%', '_' => '!_']).'%' : null;
+
+        $paginator = $this->query()
+            ->when($pattern !== null, fn ($query) => $query->where(
+                fn ($match) => $match->whereRaw("lower(name) like ? escape '!'", [$pattern])->orWhereRaw("lower(file_name) like ? escape '!'", [$pattern])
+            ))
+            ->latest('id')->paginate($perPage, ['*'], 'page', max(1, $page));
 
         return [
             'data' => array_map(fn (Media $media) => $this->toItem($media), $paginator->items()),
             'total' => $paginator->total(),
         ];
+    }
+
+    public function delete(int|string $id): bool
+    {
+        if (! is_int($id) && ! ctype_digit($id)) {
+            return false;
+        }
+
+        // query() is scoped to the Trame library: media of other models are never touched.
+        return $this->query()->whereKey((int) $id)->first()?->delete() === true;
     }
 
     /** @return Builder<Media> */

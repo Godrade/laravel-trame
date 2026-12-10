@@ -35,6 +35,7 @@ Route::prefix('api')->name('api.')->group(function () {
     Route::get('media', [MediaController::class, 'index'])->name('media.index');
     Route::post('media', [MediaController::class, 'store'])->name('media.store')->middleware('can:trame.edit');
     Route::get('media/{media}', [MediaController::class, 'show'])->name('media.show');
+    Route::delete('media/{media}', [MediaController::class, 'destroy'])->name('media.destroy')->middleware('can:trame.edit');
 
     Route::get('templates', [TemplateController::class, 'index'])->name('templates.index');
     Route::post('templates', [TemplateController::class, 'store'])->name('templates.store')->middleware('can:trame.edit');

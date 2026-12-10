@@ -11,7 +11,7 @@ final class ImageBlock extends Block
 {
     public static string $type = 'image';
 
-    public static string $icon = 'photo';
+    public static string $icon = 'image';
 
     public static string $category = 'media';
 

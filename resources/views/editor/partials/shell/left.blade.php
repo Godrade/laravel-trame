@@ -12,7 +12,25 @@
 
                     {{-- Add --}}
                     <div x-show="panel === 'add'" class="space-y-5">
-                        @include('trame::editor.partials.features.palette-top')
+                        <section x-show="!doc?.sections?.length && !readOnly" x-cloak class="space-y-3 rounded-lg border border-dashed border-indigo-300 bg-indigo-50/40 p-3">
+                            <div>
+                                <h3 class="text-sm font-semibold text-zinc-900" x-text="t.lib_start_title"></h3>
+                                <p class="mt-0.5 text-xs leading-relaxed text-zinc-500" x-text="t.lib_start_help"></p>
+                            </div>
+                            <div class="space-y-2">
+                                <template x-for="pattern in patternList" :key="pattern.key">
+                                    <button type="button" @click="insertPattern(pattern)"
+                                            class="block w-full rounded-md border border-zinc-200 bg-white px-3 py-3 text-start shadow-sm transition hover:border-indigo-400 hover:bg-indigo-50">
+                                        <span class="block text-sm font-semibold text-zinc-800" x-text="pattern.label"></span>
+                                        <span class="mt-0.5 block text-xs text-zinc-500" x-text="pattern.description"></span>
+                                    </button>
+                                </template>
+                            </div>
+                            <button type="button" class="tr-btn-ghost w-full justify-center text-xs" @click="addSection(presets[0])" x-text="t.lib_start_empty"></button>
+                        </section>
+                        <div x-show="doc?.sections?.length">
+                            @include('trame::editor.partials.features.palette-top')
+                        </div>
                         <section class="space-y-2">
                             <h3 class="tr-heading" x-text="t.sections"></h3>
                             <div class="grid grid-cols-3 gap-2">
@@ -36,7 +54,9 @@
                                         <button type="button" @click="addBlock(block.type)"
                                                 draggable="true" @dragstart="dragStart($event, { kind: 'block', type: block.type })" @dragend="dragEnd()"
                                                 class="flex cursor-grab items-center gap-2 rounded-md border border-zinc-200 px-2 py-2 text-start text-sm transition hover:border-indigo-400 hover:bg-indigo-50">
-                                            <span class="flex size-6 shrink-0 items-center justify-center rounded bg-zinc-100 text-xs font-semibold text-zinc-600 uppercase" x-text="block.label.slice(0, 1)"></span>
+                                            <span class="flex size-6 shrink-0 items-center justify-center rounded bg-zinc-100 text-zinc-600">
+                                                <svg class="size-4" aria-hidden="true"><use :href="iconHref(block.icon)"/></svg>
+                                            </span>
                                             <span class="truncate" x-text="block.label"></span>
                                         </button>
                                     </template>
@@ -55,8 +75,8 @@
                                     class="flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-start text-sm transition"
                                     :class="selectedId === item.id ? 'bg-indigo-50 text-indigo-900' : 'text-zinc-700 hover:bg-zinc-100'"
                                     :style="`padding-inline-start: ${0.375 + item.depth * 0.875}rem`">
-                                <span class="size-2 shrink-0 rounded-sm"
-                                      :class="{ section: 'bg-indigo-500', row: 'bg-sky-500', column: 'bg-emerald-500', block: 'bg-orange-500', global: 'bg-amber-500' }[item.kind]"></span>
+                                <svg class="size-4 shrink-0" aria-hidden="true"
+                                     :class="{ section: 'text-indigo-500', row: 'text-sky-500', column: 'text-emerald-500', block: 'text-orange-500', global: 'text-amber-500' }[item.kind]"><use :href="iconHref(item.kind)"/></svg>
                                 <span class="truncate" x-text="item.label"></span>
                                 @include('trame::editor.partials.features.tree-badges')
                                 <span x-show="item.error" class="ms-auto size-2 shrink-0 rounded-full bg-rose-500"></span>

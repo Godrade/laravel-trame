@@ -10,7 +10,7 @@ final class ButtonBlock extends Block
 {
     public static string $type = 'button';
 
-    public static string $icon = 'cursor-click';
+    public static string $icon = 'button';
 
     public static function label(): string
     {

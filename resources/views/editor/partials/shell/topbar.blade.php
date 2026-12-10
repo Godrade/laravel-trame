@@ -38,18 +38,28 @@
 
                 <div class="flex items-center">
                     <button type="button" class="tr-icon-btn" :disabled="!history.length" @click="undo()" :title="t.undo + ' (⌘Z)'">
-                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+                        <svg class="size-4" aria-hidden="true"><use href="#tr-i-undo"/></svg>
                     </button>
                     <button type="button" class="tr-icon-btn" :disabled="!future.length" @click="redo()" :title="t.redo + ' (⇧⌘Z)'">
-                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+                        <svg class="size-4" aria-hidden="true"><use href="#tr-i-redo"/></svg>
                     </button>
                 </div>
             </div>
 
             <div class="flex items-center gap-2">
-                <button type="button" x-show="errorCount" x-cloak class="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-700"
-                        @click="panel = 'structure'" x-text="t.errors_count.replace(':count', errorCount)"></button>
-                <span class="hidden text-xs text-zinc-500 lg:inline" x-text="status"></span>
+                <template x-if="saveState?.action">
+                    <button type="button" class="tr-status" data-tone="error" @click="panel = 'structure'" :title="saveState.text">
+                        <svg class="size-4 shrink-0" aria-hidden="true"><use href="#tr-i-alert"/></svg>
+                        <span class="whitespace-nowrap" x-text="saveState.text"></span>
+                    </button>
+                </template>
+                <template x-if="saveState && !saveState.action">
+                    <span class="tr-status" :data-tone="saveState.tone" :title="autosaveLabel || saveState.text" role="status">
+                        <svg x-show="saveState.icon" class="size-4 shrink-0" aria-hidden="true"><use :href="iconHref(saveState.icon || 'check')"/></svg>
+                        <span x-show="saveState.spin" class="tr-spinner" aria-hidden="true"></span>
+                        <span class="hidden whitespace-nowrap lg:inline" x-text="saveState.text"></span>
+                    </span>
+                </template>
                 @include('trame::editor.partials.features.toolbar-status')
                 <span x-show="readOnly" x-cloak class="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-medium text-sky-800" :title="t.read_only_banner" x-text="t.read_only_badge"></span>
                 <template x-if="!templateMode && !readOnly">
